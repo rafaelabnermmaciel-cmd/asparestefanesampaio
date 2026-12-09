@@ -78,7 +78,25 @@ export const VEICULOS_SEED = [
     administracaoDesde: '2026-10-13', // só passou a cobrar taxa de administração a partir do Herbert — o Gustavo não teve
     kmInicial: 29000, // km que o carro tinha na compra
     protecaoVeicularMensal: PROTECAO_VEICULAR_MENSAL,
-    taxaAdministracaoMensal: TAXA_ADMINISTRACAO_MENSAL,
+    taxaAdministracaoMensal: 1000, // caiu de 1.500 pra 1.000 a partir de 09/12/2026 — o Luiz Claudio passou a ter 2 carros (SGY7C19 + TUZ8B18), R$1.000 em cada, somando os mesmos R$2.000 totais
+    status: 'ativo',
+  },
+  {
+    id: 'veiculo-tuz8b18',
+    placa: 'TUZ8B18',
+    modelo: MODELO_PADRAO,
+    cor: 'Preta',
+    anoFabricacao: '2024',
+    anoModelo: '2025',
+    renavam: '01430056662',
+    chassi: 'LC0CE4CC5S0010415',
+    proprietarioNome: 'Luiz Claudio Cardoso Maciel',
+    tipoReceita: 'administracao',
+    dataInicioOperacao: '2026-12-09',
+    administracaoDesde: '2026-12-09', // carro novo — administração já começa no 1º mês, sem rateio (igual o Herbert no SGY, não é caso do Douglas/Max)
+    kmInicial: 25370, // termo de vistoria do Weslley, 09/12/2026
+    protecaoVeicularMensal: PROTECAO_VEICULAR_MENSAL,
+    taxaAdministracaoMensal: 1000, // 2º carro do Luiz Claudio — R$1.000 (o outro, SGY7C19, também caiu pra R$1.000), somando R$2.000 totais
     status: 'ativo',
   },
 ];
@@ -248,6 +266,22 @@ export const LOCACOES_SEED = [
     diaPagamentoAnterior: 'terca',
     dataTrocaDiaPagamento: '2026-11-02', // trocou de dia uma semana antes da Luiza
     primeiraCobrancaNaRetirada: true, // pagou a semana cheia já na retirada (13/10, terça — mesmo dia do diaPagamentoAnterior, então na prática não muda nada aqui)
+    caucaoValor: CAUCAO_PADRAO,
+    caucaoStatus: 'recebida',
+    multaRescisoria: 750,
+    status: 'ativa',
+  },
+  {
+    id: 'locacao-tuz-weslley',
+    veiculoId: 'veiculo-tuz8b18',
+    locatarioNome: 'Weslley Crisostomo Nogueira da Silva',
+    locatarioCpf: '016.337.411-25',
+    dataRetirada: '2026-12-09',
+    kmRetirada: 25370, // termo de vistoria dele, 09/12/2026
+    dataFim: '2027-06-09',
+    valorSemanal: VALOR_SEMANAL_PADRAO,
+    diaPagamento: 'quarta',
+    primeiraCobrancaNaRetirada: true, // pagou a semana cheia já na retirada (09/12, que já é quarta — não muda o total)
     caucaoValor: CAUCAO_PADRAO,
     caucaoStatus: 'recebida',
     multaRescisoria: 750,
