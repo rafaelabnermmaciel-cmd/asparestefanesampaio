@@ -38,7 +38,7 @@ export const VEICULOS_SEED = [
     valorCompra: 120000,
     dataInicioOperacao: '2026-05-29',
     kmInicial: 52993, // termo de vistoria assinado com o Geudivaldo, 29/05/2026
-    protecaoVeicularMensal: PROTECAO_VEICULAR_MENSAL,
+    protecaoVeicularMensal: 315.22, // boleto Adarco real (29/10/2026) — o valor padrão da tabela (R$300) tava desatualizado só pro SSF
     status: 'ativo',
   },
   {
