@@ -366,14 +366,21 @@ function somarDiasISO(iso, dias) {
 export function calcularProximaRevisao(veiculo, manutencao, locacaoAtiva) {
   const kmUltimaRevisao = manutencao.kmRealizado;
   const dataUltimaRevisao = manutencao.dataRealizada;
+
+  const [ano, mes, dia] = dataUltimaRevisao.split('-').map(Number);
+  const dataLimite = `${ano + 1}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+
+  // Revisão feita "por tempo" (sem leitura de km na visita, ex: TUZ8B18) — sem km não tem como
+  // projetar o próximo marco pela tabela BYD; só o prazo oficial (último + 1 ano) continua valendo.
+  if (kmUltimaRevisao == null) {
+    return { kmPrevisto: null, valorPrevisto: null, gratuita: null, dataLimite, dataEstimativa: null };
+  }
+
   const kmPrevisto = kmUltimaRevisao + 20000;
 
   const marcoProximo = TABELA_REVISAO_BYD.reduce((melhor, m) =>
     Math.abs(m.km - kmPrevisto) < Math.abs(melhor.km - kmPrevisto) ? m : melhor
   );
-
-  const [ano, mes, dia] = dataUltimaRevisao.split('-').map(Number);
-  const dataLimite = `${ano + 1}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 
   let dataEstimativa = null;
   if (locacaoAtiva?.dataRetirada) {
