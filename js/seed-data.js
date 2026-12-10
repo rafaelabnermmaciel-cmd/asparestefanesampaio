@@ -172,8 +172,15 @@ export const LOCACOES_SEED = [
     kmRetirada: 79891, // revisão foi feita no dia anterior ao contrato dela
     dataFim: '2027-04-28',
     valorSemanal: VALOR_SEMANAL_PADRAO,
-    diaPagamento: 'segunda',
-    diaPagamentoAnterior: 'quinta',
+    diaPagamento: 'quarta',
+    diaPagamentoAnterior: 'segunda',
+    dataTrocaDiaPagamento: '2026-12-02',
+    // histórico completo de mudanças de dia (quinta -> segunda -> quarta); diaPagamentoEm() usa isso
+    historicoDiaPagamento: [
+      { dia: 'quinta', desde: '2026-10-28' },
+      { dia: 'segunda', desde: '2026-11-09' },
+      { dia: 'quarta', desde: '2026-12-02' },
+    ],
     primeiraCobrancaNaRetirada: true, // pagou a semana cheia já na retirada (28/10); o ciclo regular de quinta só recomeça depois dessa semana
     caucaoValor: CAUCAO_PADRAO,
     caucaoStatus: 'recebida',

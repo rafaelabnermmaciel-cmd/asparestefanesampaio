@@ -27,8 +27,8 @@ import {
   aprovarAcesso,
   recusarAcesso,
   ouvirProprietariosAprovados,
-} from './firestore.js?v=21';
-import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=21';
+} from './firestore.js?v=22';
+import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=22';
 
 // ---------------------------------------------------------------------------------------------
 // Estado
@@ -1513,15 +1513,30 @@ function fimEfetivoLocacao(loc) {
 
 // Datas de cobrança (segundo o dia da semana combinado no contrato, respeitando a troca de dia
 // ao longo do tempo) de uma locação entre duas datas ISO quaisquer, inclusive.
+// Dia de pagamento em vigor numa data específica. A maioria das locações só mudou de dia uma
+// vez (ou nunca) — cobertas por diaPagamentoAnterior/dataTrocaDiaPagamento. Quando mudou mais de
+// uma vez (ex: Luiza — quinta, depois segunda, depois quarta), historicoDiaPagamento guarda a
+// sequência completa e tem prioridade sobre o par antigo.
+function diaPagamentoEm(loc, iso) {
+  if (Array.isArray(loc.historicoDiaPagamento) && loc.historicoDiaPagamento.length) {
+    let dia = loc.historicoDiaPagamento[0].dia;
+    for (const etapa of loc.historicoDiaPagamento) {
+      if (iso >= etapa.desde) dia = etapa.dia;
+    }
+    return dia;
+  }
+  const dataTroca = loc.dataTrocaDiaPagamento || DATA_TROCA_DIA_PAGAMENTO;
+  return (loc.diaPagamentoAnterior && iso < dataTroca) ? loc.diaPagamentoAnterior : loc.diaPagamento;
+}
+
 function datasCobrancaEntre(loc, inicio, fim) {
   if (!inicio || inicio > fim) return [];
   const datas = [];
   const d = new Date(`${inicio}T00:00:00`);
   const dFim = new Date(`${fim}T00:00:00`);
-  const dataTroca = loc.dataTrocaDiaPagamento || DATA_TROCA_DIA_PAGAMENTO;
   while (d <= dFim) {
     const iso = isoDeData(d);
-    const diaNome = (loc.diaPagamentoAnterior && iso < dataTroca) ? loc.diaPagamentoAnterior : loc.diaPagamento;
+    const diaNome = diaPagamentoEm(loc, iso);
     if (d.getDay() === (DIAS_SEMANA[diaNome] ?? 1)) datas.push(iso);
     d.setDate(d.getDate() + 1);
   }
