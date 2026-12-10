@@ -27,8 +27,8 @@ import {
   aprovarAcesso,
   recusarAcesso,
   ouvirProprietariosAprovados,
-} from './firestore.js?v=22';
-import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=22';
+} from './firestore.js?v=23';
+import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=23';
 
 // ---------------------------------------------------------------------------------------------
 // Estado
@@ -232,6 +232,21 @@ function administracaoDoMes(veiculoId, mes) {
   return state.administracoes.find((a) => a.veiculoId === veiculoId && a.mesReferencia === mes);
 }
 
+// Mês mais antigo (desde que a administração começou) que ainda não tem registro de recebimento,
+// até o mês atual. Usado pelo botão "Administração recebida": sempre oferece o mês mais antigo
+// pendente, nunca o mês atual direto — senão, se o Rafael só confirma o recebimento alguns dias
+// depois que o mês anterior virou, o clique gravaria errado no mês novo em vez do mês que ficou
+// pendente (foi o que aconteceu com a administração de novembro do SGY7C19, confirmada em 01/12).
+function mesAdminPendente(v) {
+  const primeiraLocacao = locacoesDoVeiculo(v.id).reduce((maisAntiga, l) => (
+    !maisAntiga || (l.dataRetirada || '') < maisAntiga ? l.dataRetirada : maisAntiga
+  ), null);
+  const inicio = v.administracaoDesde || v.dataInicioOperacao || primeiraLocacao;
+  if (!inicio) return null;
+  const meses = mesesEntre(inicio, hojeISO());
+  return meses.find((mes) => !administracaoDoMes(v.id, mes)) || null;
+}
+
 // Aluguel bruto e lucro líquido acumulados de um veículo, do início da operação até hoje — mesma
 // lógica de renderRelatorio, só que sem montar a tabela mês a mês (usado no resumo "Minha
 // receita" do Painel, pra comparar o que o Rafael já ganhou do carro dele com o que já recebeu
@@ -427,6 +442,7 @@ function renderPainel() {
 
     let receitaMes = 0;
     let detalheReceita = null;
+    const mesAdminPendenteVal = v.tipoReceita === 'administracao' ? mesAdminPendente(v) : null;
     if (v.tipoReceita === 'administracao') {
       receitaMes = loc ? (v.taxaAdministracaoMensal || 0) : 0;
     } else {
@@ -491,9 +507,9 @@ function renderPainel() {
           <button data-marcar-pago="${loc.id}" data-veiculo="${v.id}" class="flex-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500">✓ Pago (${formatMoeda(loc.valorSemanal)})</button>
           <button data-marcar-naopago="${loc.id}" data-veiculo="${v.id}" class="flex-1 rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20">✗ Não pago</button>
         </div>` : ''}
-        ${v.tipoReceita === 'administracao' && loc && souAdmin() && !administracaoDoMes(v.id, mesAtual) ? `
+        ${v.tipoReceita === 'administracao' && loc && souAdmin() && mesAdminPendenteVal ? `
         <div class="mb-2.5">
-          <button data-marcar-admin-recebida="${v.id}" class="w-full rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">✓ Administração de ${mesAtual.split('-').reverse().join('/')} recebida (${formatMoeda(v.taxaAdministracaoMensal)})</button>
+          <button data-marcar-admin-recebida="${v.id}" data-mes-admin="${mesAdminPendenteVal}" class="w-full rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">✓ Administração de ${mesAdminPendenteVal.split('-').reverse().join('/')} recebida (${formatMoeda(v.taxaAdministracaoMensal)})</button>
         </div>` : ''}
         <div class="mb-2.5">
           <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Próxima revisão</p>
@@ -592,11 +608,12 @@ function renderPainel() {
   container.querySelectorAll('[data-marcar-admin-recebida]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const v = veiculoPorId(btn.dataset.marcarAdminRecebida);
+      const mesRef = btn.dataset.mesAdmin;
       btn.disabled = true;
       try {
         await salvarAdministracao({
           veiculoId: v.id,
-          mesReferencia: mesAtual,
+          mesReferencia: mesRef,
           valor: v.taxaAdministracaoMensal,
           status: 'pago',
           dataPagamentoReal: hojeISO(),
