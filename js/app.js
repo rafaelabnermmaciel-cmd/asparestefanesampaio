@@ -27,8 +27,8 @@ import {
   aprovarAcesso,
   recusarAcesso,
   ouvirProprietariosAprovados,
-} from './firestore.js?v=25';
-import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=25';
+} from './firestore.js?v=26';
+import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=26';
 
 // ---------------------------------------------------------------------------------------------
 // Estado
@@ -2114,16 +2114,19 @@ function fecharModal() {
 
 qs('#modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') fecharModal(); });
 
-// Visualizador simples das páginas de um documento/contrato (fotos guardadas em base64).
+// Visualizador simples das páginas de um documento/contrato (fotos guardadas em base64). Abre a
+// página ampliada dentro do próprio modal (não em aba nova) — um <a href="data:..." target="_blank">
+// com imagem grande trava/fica em branco em navegador de celular (Safari em especial), que não lida
+// bem com data URI grande numa aba nova.
 function abrirModalPaginas(titulo, paginas) {
   const html = `
     <h2 class="mb-4 text-lg font-semibold text-slate-900 dark:text-white">${esc(titulo)}</h2>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       ${paginas.map((p, i) => `
-        <a href="${p.dados}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 hover:border-indigo-300 dark:border-slate-800 dark:hover:border-indigo-700">
-          <img src="${p.dados}" alt="Página ${i + 1}" class="aspect-[3/4] w-full object-cover" />
+        <button type="button" data-ver-pagina="${i}" class="block overflow-hidden rounded-xl border border-slate-200 text-left hover:border-indigo-300 dark:border-slate-800 dark:hover:border-indigo-700">
+          <img src="${p.dados}" alt="Página ${i + 1}" loading="lazy" class="aspect-[3/4] w-full object-cover" />
           <p class="truncate bg-slate-50 px-2 py-1 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">Página ${i + 1}</p>
-        </a>`).join('')}
+        </button>`).join('')}
     </div>
     <div class="flex justify-end pt-4">
       <button type="button" id="btn-fechar-paginas" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
@@ -2131,6 +2134,26 @@ function abrirModalPaginas(titulo, paginas) {
   `;
   abrirModal(html);
   qs('#btn-fechar-paginas').addEventListener('click', fecharModal);
+  document.querySelectorAll('[data-ver-pagina]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirModalPaginaAmpliada(titulo, paginas, Number(btn.dataset.verPagina)));
+  });
+}
+
+function abrirModalPaginaAmpliada(titulo, paginas, i) {
+  const p = paginas[i];
+  const html = `
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">${esc(titulo)} · Página ${i + 1}/${paginas.length}</h2>
+      <button type="button" id="btn-voltar-paginas" class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10">← Voltar</button>
+    </div>
+    <img src="${p.dados}" alt="Página ${i + 1}" class="max-h-[75vh] w-full rounded-xl object-contain" />
+    <div class="flex justify-end pt-4">
+      <button type="button" id="btn-fechar-paginas" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
+    </div>
+  `;
+  abrirModal(html);
+  qs('#btn-fechar-paginas').addEventListener('click', fecharModal);
+  qs('#btn-voltar-paginas').addEventListener('click', () => abrirModalPaginas(titulo, paginas));
 }
 
 function initTema() {
