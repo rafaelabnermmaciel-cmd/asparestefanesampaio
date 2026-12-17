@@ -27,8 +27,8 @@ import {
   aprovarAcesso,
   recusarAcesso,
   ouvirProprietariosAprovados,
-} from './firestore.js?v=26';
-import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=26';
+} from './firestore.js?v=27';
+import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=27';
 
 // ---------------------------------------------------------------------------------------------
 // Estado
@@ -2135,25 +2135,63 @@ function abrirModalPaginas(titulo, paginas) {
   abrirModal(html);
   qs('#btn-fechar-paginas').addEventListener('click', fecharModal);
   document.querySelectorAll('[data-ver-pagina]').forEach((btn) => {
-    btn.addEventListener('click', () => abrirModalPaginaAmpliada(titulo, paginas, Number(btn.dataset.verPagina)));
+    btn.addEventListener('click', () => abrirLightboxPaginas(paginas, Number(btn.dataset.verPagina)));
   });
 }
 
-function abrirModalPaginaAmpliada(titulo, paginas, i) {
-  const p = paginas[i];
-  const html = `
-    <div class="mb-3 flex items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">${esc(titulo)} · Página ${i + 1}/${paginas.length}</h2>
-      <button type="button" id="btn-voltar-paginas" class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10">← Voltar</button>
-    </div>
-    <img src="${p.dados}" alt="Página ${i + 1}" class="max-h-[75vh] w-full rounded-xl object-contain" />
-    <div class="flex justify-end pt-4">
-      <button type="button" id="btn-fechar-paginas" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
-    </div>
-  `;
-  abrirModal(html);
-  qs('#btn-fechar-paginas').addEventListener('click', fecharModal);
-  qs('#btn-voltar-paginas').addEventListener('click', () => abrirModalPaginas(titulo, paginas));
+// Visualização em tela cheia (por cima de tudo, fora do #modal-box — que tem largura máxima
+// limitada) com arrastar/swipe pra passar as páginas, sem precisar voltar pra grade a cada clique.
+function abrirLightboxPaginas(paginas, inicial) {
+  let i = inicial;
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 z-[60] flex flex-col bg-black/95';
+  document.body.appendChild(overlay);
+
+  function ir(novo) {
+    if (novo < 0 || novo >= paginas.length) return;
+    i = novo;
+    render();
+  }
+  function fechar() {
+    overlay.remove();
+    document.removeEventListener('keydown', aoTeclar);
+  }
+  function aoTeclar(e) {
+    if (e.key === 'Escape') fechar();
+    if (e.key === 'ArrowLeft') ir(i - 1);
+    if (e.key === 'ArrowRight') ir(i + 1);
+  }
+
+  function render() {
+    overlay.innerHTML = `
+      <div class="flex items-center justify-between px-4 py-3 text-white">
+        <span class="text-sm text-white/80">${i + 1} / ${paginas.length}</span>
+        <button type="button" data-lb-fechar class="rounded-full p-1.5 text-2xl leading-none hover:bg-white/10">✕</button>
+      </div>
+      <div data-lb-area class="relative flex flex-1 touch-pan-y items-center justify-center overflow-hidden">
+        <img src="${paginas[i].dados}" alt="Página ${i + 1}" draggable="false" class="max-h-full max-w-full select-none object-contain" />
+        ${i > 0 ? '<button type="button" data-lb-prev class="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-3 py-2 text-2xl text-white hover:bg-black/60">‹</button>' : ''}
+        ${i < paginas.length - 1 ? '<button type="button" data-lb-next class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-3 py-2 text-2xl text-white hover:bg-black/60">›</button>' : ''}
+      </div>
+      ${paginas[i].nome ? `<p class="truncate px-4 pb-3 text-center text-xs text-white/60">${esc(paginas[i].nome)}</p>` : ''}
+    `;
+    overlay.querySelector('[data-lb-fechar]').addEventListener('click', fechar);
+    overlay.querySelector('[data-lb-prev]')?.addEventListener('click', () => ir(i - 1));
+    overlay.querySelector('[data-lb-next]')?.addEventListener('click', () => ir(i + 1));
+
+    const area = overlay.querySelector('[data-lb-area]');
+    let inicioX = null;
+    area.addEventListener('touchstart', (e) => { inicioX = e.touches[0].clientX; }, { passive: true });
+    area.addEventListener('touchend', (e) => {
+      if (inicioX == null) return;
+      const dx = e.changedTouches[0].clientX - inicioX;
+      if (Math.abs(dx) > 40) ir(dx < 0 ? i + 1 : i - 1);
+      inicioX = null;
+    }, { passive: true });
+  }
+
+  document.addEventListener('keydown', aoTeclar);
+  render();
 }
 
 function initTema() {
