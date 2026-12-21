@@ -97,8 +97,9 @@ export const VEICULOS_SEED = [
     kmInicial: 25370, // termo de vistoria do Weslley, 09/12/2026
     kmAtual: 27792,
     dataLeituraAtual: '2026-12-21',
-    // 1ª e 2ª revisões foram feitas por tempo (carro rodou pouco antes do Weslley); a 3ª (próxima)
-    // já tem alvo fixo definido pelo fabricante/oficina em 38.000km, fora do padrão da tabela BYD.
+    // A 1ª revisão foi feita por tempo (carro rodou pouco antes do Weslley); a 2ª (próxima, ainda
+    // não feita) já tem alvo fixo definido pelo fabricante/oficina em 38.000km, fora do padrão
+    // normal da tabela BYD (+20.000 do último).
     proximaRevisaoKmAlvo: 38000,
     protecaoVeicularMensal: PROTECAO_VEICULAR_MENSAL,
     taxaAdministracaoMensal: 1000, // 2º carro do Luiz Claudio — R$1.000 (o outro, SGY7C19, também caiu pra R$1.000), somando R$2.000 totais
