@@ -97,6 +97,9 @@ export const VEICULOS_SEED = [
     kmInicial: 25370, // termo de vistoria do Weslley, 09/12/2026
     kmAtual: 27792,
     dataLeituraAtual: '2026-12-21',
+    // 1ª e 2ª revisões foram feitas por tempo (carro rodou pouco antes do Weslley); a 3ª (próxima)
+    // já tem alvo fixo definido pelo fabricante/oficina em 38.000km, fora do padrão da tabela BYD.
+    proximaRevisaoKmAlvo: 38000,
     protecaoVeicularMensal: PROTECAO_VEICULAR_MENSAL,
     taxaAdministracaoMensal: 1000, // 2º carro do Luiz Claudio — R$1.000 (o outro, SGY7C19, também caiu pra R$1.000), somando R$2.000 totais
     status: 'ativo',
@@ -374,13 +377,16 @@ export function calcularProximaRevisao(veiculo, manutencao, locacaoAtiva) {
   const [ano, mes, dia] = dataUltimaRevisao.split('-').map(Number);
   const dataLimite = `${ano + 1}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 
-  // Revisão feita "por tempo" (sem leitura de km na visita, ex: TUZ8B18) — sem km não tem como
-  // projetar o próximo marco pela tabela BYD; só o prazo oficial (último + 1 ano) continua valendo.
-  if (kmUltimaRevisao == null) {
+  // Revisão feita "por tempo" (sem leitura de km na visita, ex: TUZ8B18) — sem km não dá pra
+  // projetar o próximo marco pela tabela BYD (+20.000 do último). Nesse caso só segue se o veículo
+  // tiver um alvo de km travado manualmente (proximaRevisaoKmAlvo — ex: TUZ8B18, cujo plano de
+  // revisão é diferente do padrão BYD, com a 3ª revisão marcada pro fabricante/oficina em 38.000km,
+  // não pelo cálculo automático); sem nenhum dos dois, só o prazo oficial (último + 1 ano) vale.
+  if (kmUltimaRevisao == null && veiculo?.proximaRevisaoKmAlvo == null) {
     return { kmPrevisto: null, valorPrevisto: null, gratuita: null, dataLimite, dataEstimativa: null };
   }
 
-  const kmPrevisto = kmUltimaRevisao + 20000;
+  const kmPrevisto = veiculo?.proximaRevisaoKmAlvo ?? (kmUltimaRevisao + 20000);
 
   const marcoProximo = TABELA_REVISAO_BYD.reduce((melhor, m) =>
     Math.abs(m.km - kmPrevisto) < Math.abs(melhor.km - kmPrevisto) ? m : melhor
@@ -390,7 +396,7 @@ export function calcularProximaRevisao(veiculo, manutencao, locacaoAtiva) {
   if (locacaoAtiva?.dataRetirada) {
     const pontos = [];
     if (locacaoAtiva.kmRetirada != null) pontos.push({ km: locacaoAtiva.kmRetirada, data: locacaoAtiva.dataRetirada });
-    if (dataUltimaRevisao >= locacaoAtiva.dataRetirada) pontos.push({ km: kmUltimaRevisao, data: dataUltimaRevisao });
+    if (kmUltimaRevisao != null && dataUltimaRevisao >= locacaoAtiva.dataRetirada) pontos.push({ km: kmUltimaRevisao, data: dataUltimaRevisao });
     if (veiculo?.kmAtual != null && veiculo?.dataLeituraAtual && veiculo.dataLeituraAtual >= locacaoAtiva.dataRetirada) {
       pontos.push({ km: veiculo.kmAtual, data: veiculo.dataLeituraAtual });
     }
