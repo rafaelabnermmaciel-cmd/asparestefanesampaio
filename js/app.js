@@ -27,8 +27,8 @@ import {
   aprovarAcesso,
   recusarAcesso,
   ouvirProprietariosAprovados,
-} from './firestore.js?v=27';
-import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=27';
+} from './firestore.js?v=28';
+import { MODELO_PADRAO, VALOR_SEMANAL_PADRAO, CAUCAO_PADRAO, TABELA_REVISAO_BYD, MULTA_ATRASO_DIARIA, calcularProximaRevisao } from './seed-data.js?v=28';
 
 // ---------------------------------------------------------------------------------------------
 // Estado

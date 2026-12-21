@@ -95,6 +95,8 @@ export const VEICULOS_SEED = [
     dataInicioOperacao: '2026-12-09',
     administracaoDesde: '2026-12-09', // carro novo — administração já começa no 1º mês, sem rateio (igual o Herbert no SGY, não é caso do Douglas/Max)
     kmInicial: 25370, // termo de vistoria do Weslley, 09/12/2026
+    kmAtual: 27792,
+    dataLeituraAtual: '2026-12-21',
     protecaoVeicularMensal: PROTECAO_VEICULAR_MENSAL,
     taxaAdministracaoMensal: 1000, // 2º carro do Luiz Claudio — R$1.000 (o outro, SGY7C19, também caiu pra R$1.000), somando R$2.000 totais
     status: 'ativo',
@@ -287,8 +289,10 @@ export const LOCACOES_SEED = [
     kmRetirada: 25370, // termo de vistoria dele, 09/12/2026
     dataFim: '2027-06-09',
     valorSemanal: VALOR_SEMANAL_PADRAO,
-    diaPagamento: 'quarta',
-    primeiraCobrancaNaRetirada: true, // pagou a semana cheia já na retirada (09/12, que já é quarta — não muda o total)
+    diaPagamento: 'segunda',
+    diaPagamentoAnterior: 'quarta',
+    dataTrocaDiaPagamento: '2026-12-21', // mudou de quarta pra segunda — a semana de 16/12 foi parcial (5 diárias) fazendo a ponte até a segunda
+    primeiraCobrancaNaRetirada: true, // pagou a semana cheia já na retirada (09/12, que já era quarta — não mudava o total, no esquema antigo)
     caucaoValor: CAUCAO_PADRAO,
     caucaoStatus: 'recebida',
     multaRescisoria: 750,
